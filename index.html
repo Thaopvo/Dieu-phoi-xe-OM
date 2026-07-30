@@ -1,261 +1,313 @@
-<style>
-  :root{
-    --bg:#F6F8FA;
-    --panel:#FFFFFF;
-    --panel2:#F1F4F8;
-    --border:#E3E8EE;
-    --text:#25303B;
-    --muted:#72808F;
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Điều phối xe - STG3 Jetty NSRP</title>
+  <!-- Firebase SDK (Tự động đồng bộ thời gian thực đa thiết bị) -->
+  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
+  <style>
+    :root{
+      --bg:#F6F8FA;
+      --panel:#FFFFFF;
+      --panel2:#F1F4F8;
+      --border:#E3E8EE;
+      --text:#25303B;
+      --muted:#72808F;
 
-    --blue:#EAF2FC;      --blue-text:#1D5FA8;      --blue-strong:#3E7BC4;
-    --green:#E6F7EE;     --green-text:#1F8A53;     --green-strong:#43B983;
-    --amber:#FFF3DD;     --amber-text:#966300;     --amber-strong:#F0B429;
-    --red:#FDEBEC;       --red-text:#C22B35;       --red-strong:#E8636B;
-    --grey:#EDF0F3;      --grey-text:#5B6672;
+      --blue:#EAF2FC;      --blue-text:#1D5FA8;      --blue-strong:#3E7BC4;
+      --green:#E6F7EE;     --green-text:#1F8A53;     --green-strong:#43B983;
+      --amber:#FFF3DD;     --amber-text:#966300;     --amber-strong:#F0B429;
+      --red:#FDEBEC;       --red-text:#C22B35;       --red-strong:#E8636B;
+      --purple:#F3E8FF;    --purple-text:#6B21A8;    --purple-strong:#A855F7;
+      --grey:#EDF0F3;      --grey-text:#5B6672;
 
-    --radius:12px;
-    --shadow:0 1px 2px rgba(30,41,59,.06), 0 1px 12px rgba(30,41,59,.04);
-  }
-  *{box-sizing:border-box;}
-  .vdb-root{
-    background:var(--bg);
-    color:var(--text);
-    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
-    padding:18px 14px 60px;
-    min-height:100%;
-    line-height:1.45;
-    -webkit-text-size-adjust:100%;
-  }
-  .vdb-head{
-    display:flex;
-    align-items:flex-end;
-    justify-content:space-between;
-    flex-wrap:wrap;
-    gap:10px;
-    border-bottom:2px solid var(--border);
-    padding-bottom:14px;
-    margin-bottom:16px;
-  }
-  .vdb-title{
-    font-weight:800;
-    font-size:22px;
-    letter-spacing:0.1px;
-    color:var(--text);
-  }
-  .vdb-sub{
-    color:var(--blue-strong);
-    font-size:12.5px;
-    font-weight:700;
-    letter-spacing:0.3px;
-    margin-top:3px;
-  }
-  .vdb-clock{
-    text-align:right;
-    font-variant-numeric:tabular-nums;
-  }
-  .vdb-clock .t{font-size:21px;font-weight:700;color:var(--text);}
-  .vdb-clock .d{font-size:11.5px;color:var(--muted);}
-  .vdb-note{
-    background:var(--blue);
-    border:1px solid #D7E7FA;
-    padding:12px 14px;
-    border-radius:var(--radius);
-    font-size:13px;
-    color:var(--blue-text);
-    margin-bottom:8px;
-  }
-  .vdb-guide-toggle{
-    background:none;border:none;color:var(--blue-strong);font-size:12.5px;font-weight:700;
-    padding:6px 2px;cursor:pointer;margin-bottom:16px;text-decoration:underline;
-  }
-  .vdb-guide{
-    display:none;
-    background:var(--panel);
-    border:1px solid var(--border);
-    border-radius:var(--radius);
-    padding:14px 16px;
-    margin-bottom:16px;
-    font-size:13px;
-  }
-  .vdb-guide.show{display:block;}
-  .vdb-guide ol{margin:6px 0 0 18px;padding:0;}
-  .vdb-guide li{margin-bottom:6px;}
-  .vdb-section-label{
-    font-size:13px;
-    font-weight:800;
-    letter-spacing:0.2px;
-    color:var(--text);
-    margin:24px 0 10px;
-    display:flex;
-    align-items:center;
-    gap:8px;
-  }
-  .vdb-section-label::after{
-    content:"";
-    flex:1;
-    height:1px;
-    background:var(--border);
-  }
-  .vdb-cars{
-    display:grid;
-    grid-template-columns:repeat(auto-fit,minmax(240px,1fr));
-    gap:12px;
-  }
-  .vdb-card{
-    background:var(--panel);
-    border:1px solid var(--border);
-    border-radius:var(--radius);
-    box-shadow:var(--shadow);
-    padding:14px;
-    position:relative;
-    overflow:hidden;
-  }
-  .vdb-card.priority{border-color:#F3D2D5;}
-  .vdb-card.priority::before{
-    content:"Ưu tiên Sếp";
-    position:absolute;
-    top:11px; right:-30px;
-    background:var(--red-strong);
-    color:#fff;
-    font-size:9.5px;
-    font-weight:800;
-    padding:3px 32px;
-    transform:rotate(35deg);
-    letter-spacing:0.2px;
-  }
-  .vdb-card-top{
-    display:flex;
-    justify-content:space-between;
-    align-items:flex-start;
-    margin-bottom:10px;
-  }
-  .vdb-car-name{font-size:15px;font-weight:800;color:var(--text);}
-  .vdb-car-cap{font-size:11.5px;color:var(--muted);margin-top:1px;}
-  .vdb-pill{
-    font-size:11.5px;
-    font-weight:700;
-    padding:4px 11px;
-    border-radius:20px;
-    white-space:nowrap;
-  }
-  .vdb-pill.ready{background:var(--green);color:var(--green-text);}
-  .vdb-pill.running{background:var(--amber);color:var(--amber-text);}
-  .vdb-pill.maint{background:var(--grey);color:var(--grey-text);}
-  .vdb-info{font-size:12.5px;color:var(--text);margin:3px 0;}
-  .vdb-info b{color:var(--muted);font-weight:600;}
-  .vdb-eta-warn{color:var(--red-text);font-weight:700;}
-  .vdb-btnrow{display:flex;flex-wrap:wrap;gap:7px;margin-top:11px;}
-  .vdb-btn{
-    border:1px solid transparent;
-    background:var(--panel2);
-    color:var(--text);
-    font-size:12px;
-    font-weight:700;
-    padding:8px 12px;
-    border-radius:9px;
-    cursor:pointer;
-  }
-  .vdb-btn:active{transform:scale(0.97);}
-  .vdb-btn.primary{background:var(--blue);color:var(--blue-text);}
-  .vdb-btn.ok{background:var(--green);color:var(--green-text);}
-  .vdb-btn.warn{background:var(--red);color:var(--red-text);}
-  .vdb-inline-form{
-    margin-top:10px;
-    padding:12px;
-    background:var(--panel2);
-    border-radius:9px;
-    border:1px dashed var(--border);
-    display:none;
-  }
-  .vdb-inline-form.show{display:block;}
-  .vdb-field{margin-bottom:9px;}
-  .vdb-field label{display:block;font-size:11px;color:var(--muted);margin-bottom:4px;font-weight:600;}
-  .vdb-field input, .vdb-field select, .vdb-field textarea{
-    width:100%;
-    background:var(--panel);
-    border:1px solid var(--border);
-    color:var(--text);
-    padding:9px 10px;
-    border-radius:8px;
-    font-size:13.5px;
-    font-family:inherit;
-  }
-  .vdb-field textarea{resize:vertical;min-height:36px;}
+      --radius:12px;
+      --shadow:0 1px 2px rgba(30,41,59,.06), 0 1px 12px rgba(30,41,59,.04);
+    }
+    *{box-sizing:border-box;}
+    .vdb-root{
+      background:var(--bg);
+      color:var(--text);
+      font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+      padding:18px 14px 60px;
+      min-height:100vh;
+      line-height:1.45;
+    }
+    .vdb-head{
+      display:flex;
+      align-items:flex-end;
+      justify-content:space-between;
+      flex-wrap:wrap;
+      gap:10px;
+      border-bottom:2px solid var(--border);
+      padding-bottom:14px;
+      margin-bottom:16px;
+    }
+    .vdb-title{
+      font-weight:800;
+      font-size:22px;
+      letter-spacing:0.1px;
+      color:var(--text);
+    }
+    .vdb-sub{
+      color:var(--blue-strong);
+      font-size:12.5px;
+      font-weight:700;
+      letter-spacing:0.3px;
+      margin-top:3px;
+    }
+    .vdb-clock{
+      text-align:right;
+      font-variant-numeric:tabular-nums;
+    }
+    .vdb-clock .t{font-size:21px;font-weight:700;color:var(--text);}
+    .vdb-clock .d{font-size:11.5px;color:var(--muted);}
+    
+    .vdb-banner-fb{
+      background:var(--amber);
+      border:1px solid var(--amber-strong);
+      color:var(--amber-text);
+      padding:10px 14px;
+      border-radius:var(--radius);
+      font-size:12.5px;
+      margin-bottom:12px;
+      display:none;
+    }
+    .vdb-note{
+      background:var(--blue);
+      border:1px solid #D7E7FA;
+      padding:12px 14px;
+      border-radius:var(--radius);
+      font-size:13px;
+      color:var(--blue-text);
+      margin-bottom:8px;
+    }
+    
+    .vdb-top-bar{
+      display:flex;
+      justify-content:space-between;
+      align-items:center;
+      margin-bottom:12px;
+      flex-wrap:wrap;
+      gap:8px;
+    }
+    .vdb-guide-toggle{
+      background:none;border:none;color:var(--blue-strong);font-size:12.5px;font-weight:700;
+      cursor:pointer;text-decoration:underline;padding:0;
+    }
+    .vdb-auth-btn{
+      background:var(--panel2);
+      border:1px solid var(--border);
+      padding:6px 12px;
+      border-radius:20px;
+      font-size:12px;
+      font-weight:700;
+      color:var(--text);
+      cursor:pointer;
+    }
+    .admin-active .vdb-auth-btn{
+      background:var(--green);
+      color:var(--green-text);
+      border-color:var(--green-strong);
+    }
 
-  .vdb-reqform{
-    background:var(--panel);
-    border:1px solid var(--border);
-    border-radius:var(--radius);
-    box-shadow:var(--shadow);
-    padding:16px;
-  }
-  .vdb-grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
-  @media(max-width:520px){.vdb-grid2{grid-template-columns:1fr;}}
+    .vdb-guide{
+      display:none;
+      background:var(--panel);
+      border:1px solid var(--border);
+      border-radius:var(--radius);
+      padding:14px 16px;
+      margin-bottom:16px;
+      font-size:13px;
+    }
+    .vdb-guide.show{display:block;}
+    .vdb-guide ol{margin:6px 0 0 18px;padding:0;}
+    .vdb-guide li{margin-bottom:6px;}
 
-  .vdb-reqlist{display:flex;flex-direction:column;gap:10px;}
-  .vdb-reqitem{
-    background:var(--panel);
-    border:1px solid var(--border);
-    border-left:4px solid var(--grey-text);
-    border-radius:var(--radius);
-    box-shadow:var(--shadow);
-    padding:12px 14px;
-  }
-  .vdb-reqitem.pref-xe7{border-left-color:var(--amber-strong);}
-  .vdb-reqitem.late{box-shadow:0 0 0 1.5px var(--red-strong) inset; border-left-color:var(--red-strong);}
-  .vdb-reqitem.future{opacity: 0.85; border-left-color:var(--blue-strong);}
-  .vdb-reqtop{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:baseline;}
-  .vdb-reqname{font-weight:800;font-size:14px;}
-  .vdb-reqtime{font-size:11.5px;color:var(--muted);}
-  .vdb-reqroute{font-size:13px;margin:5px 0;}
-  .vdb-reqmeta{font-size:11.5px;color:var(--muted);margin-bottom:9px;}
-  .vdb-tag{
-    display:inline-block;
-    font-size:10.5px;font-weight:700;
-    background:var(--panel2);
-    border:1px solid var(--border);
-    padding:2px 8px;
-    border-radius:6px;
-    margin-right:5px;
-    color:var(--muted);
-  }
-  .vdb-empty{color:var(--muted);font-size:13px;padding:16px;text-align:center;background:var(--panel);border:1px solid var(--border);border-radius:var(--radius);}
+    .vdb-section-label{
+      font-size:13px;
+      font-weight:800;
+      letter-spacing:0.2px;
+      color:var(--text);
+      margin:24px 0 10px;
+      display:flex;
+      align-items:center;
+      gap:8px;
+    }
+    .vdb-section-label::after{
+      content:"";
+      flex:1;
+      height:1px;
+      background:var(--border);
+    }
+    .vdb-cars{
+      display:grid;
+      grid-template-columns:repeat(auto-fit,minmax(250px,1fr));
+      gap:12px;
+    }
+    .vdb-card{
+      background:var(--panel);
+      border:1px solid var(--border);
+      border-radius:var(--radius);
+      box-shadow:var(--shadow);
+      padding:14px;
+      position:relative;
+      overflow:hidden;
+    }
+    .vdb-card.priority{border-color:#F3D2D5;}
+    .vdb-card.priority::before{
+      content:"Ưu tiên Sếp";
+      position:absolute;
+      top:11px; right:-30px;
+      background:var(--red-strong);
+      color:#fff;
+      font-size:9.5px;
+      font-weight:800;
+      padding:3px 32px;
+      transform:rotate(35deg);
+      letter-spacing:0.2px;
+    }
+    .vdb-card-top{
+      display:flex;
+      justify-content:space-between;
+      align-items:flex-start;
+      margin-bottom:10px;
+    }
+    .vdb-car-name{font-size:15px;font-weight:800;color:var(--text);}
+    .vdb-car-cap{font-size:11.5px;color:var(--muted);margin-top:1px;}
+    .vdb-pill{
+      font-size:11.5px;
+      font-weight:700;
+      padding:4px 11px;
+      border-radius:20px;
+      white-space:nowrap;
+    }
+    .vdb-pill.ready{background:var(--green);color:var(--green-text);}
+    .vdb-pill.running{background:var(--amber);color:var(--amber-text);}
+    .vdb-pill.running_boss{background:var(--purple);color:var(--purple-text);}
+    .vdb-pill.maint{background:var(--grey);color:var(--grey-text);}
+    
+    .vdb-info{font-size:12.5px;color:var(--text);margin:3px 0;}
+    .vdb-info b{color:var(--muted);font-weight:600;}
+    .vdb-eta-warn{color:var(--red-text);font-weight:700;}
+    .vdb-btnrow{display:flex;flex-wrap:wrap;gap:7px;margin-top:11px;}
+    
+    .vdb-btn{
+      border:1px solid transparent;
+      background:var(--panel2);
+      color:var(--text);
+      font-size:12px;
+      font-weight:700;
+      padding:8px 12px;
+      border-radius:9px;
+      cursor:pointer;
+    }
+    .vdb-btn:active{transform:scale(0.97);}
+    .vdb-btn.primary{background:var(--blue);color:var(--blue-text);}
+    .vdb-btn.ok{background:var(--green);color:var(--green-text);}
+    .vdb-btn.purple{background:var(--purple);color:var(--purple-text);}
+    .vdb-btn.warn{background:var(--red);color:var(--red-text);}
+    
+    /* Phân quyền Admin CSS */
+    .admin-controls { display: none !important; }
+    .admin-active .admin-controls { display: flex !important; }
+    .admin-active .admin-controls-block { display: block !important; }
 
-  .vdb-hist{max-height:340px;overflow-y:auto;background:var(--panel);border:1px solid var(--border);border-radius:var(--radius);padding:4px 10px;}
-  .vdb-histrow{
-    display:grid;
-    grid-template-columns:52px 90px 1fr 90px;
-    gap:8px;
-    font-size:12px;
-    padding:8px 4px;
-    border-bottom:1px solid var(--border);
-    align-items:center;
-  }
-  .vdb-histrow.head{color:var(--muted);font-weight:800;font-size:10.5px;border-bottom:1px solid var(--border);}
-  .vdb-copybar{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;flex-wrap:wrap;gap:8px;}
-  
-  /* Admin Role CSS */
-  .admin-only { display: none; }
-  .admin-mode .admin-only { display: flex; }
-  .admin-mode .admin-only-block { display: block; }
-  .vdb-auth-btn {
-    background: none; border: none; font-size: 12.5px; font-weight: 700; color: var(--muted); cursor: pointer; text-decoration: underline; margin-bottom: 16px;
-  }
-  .admin-mode .vdb-auth-btn { color: var(--green-strong); text-decoration: none; pointer-events: none;}
+    .vdb-inline-form{
+      margin-top:10px;
+      padding:12px;
+      background:var(--panel2);
+      border-radius:9px;
+      border:1px dashed var(--border);
+      display:none;
+    }
+    .vdb-inline-form.show{display:block;}
+    .vdb-field{margin-bottom:9px;}
+    .vdb-field label{display:block;font-size:11px;color:var(--muted);margin-bottom:4px;font-weight:600;}
+    .vdb-field input, .vdb-field select, .vdb-field textarea{
+      width:100%;
+      background:var(--panel);
+      border:1px solid var(--border);
+      color:var(--text);
+      padding:9px 10px;
+      border-radius:8px;
+      font-size:13.5px;
+      font-family:inherit;
+    }
+    .vdb-field textarea{resize:vertical;min-height:36px;}
 
-  .vdb-toast{
-    position:fixed;left:50%;bottom:24px;transform:translateX(-50%);
-    background:var(--text);color:#fff;font-weight:700;font-size:13px;
-    padding:10px 18px;border-radius:20px;box-shadow:0 4px 20px rgba(0,0,0,.18);
-    opacity:0;pointer-events:none;transition:opacity .25s;z-index:50;
-  }
-  .vdb-toast.show{opacity:1;}
-</style>
+    .vdb-reqform{
+      background:var(--panel);
+      border:1px solid var(--border);
+      border-radius:var(--radius);
+      box-shadow:var(--shadow);
+      padding:16px;
+    }
+    .vdb-grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+    @media(max-width:520px){.vdb-grid2{grid-template-columns:1fr;}}
+
+    .vdb-reqlist{display:flex;flex-direction:column;gap:10px;}
+    .vdb-reqitem{
+      background:var(--panel);
+      border:1px solid var(--border);
+      border-left:4px solid var(--grey-text);
+      border-radius:var(--radius);
+      box-shadow:var(--shadow);
+      padding:12px 14px;
+    }
+    .vdb-reqitem.pref-xe7{border-left-color:var(--purple-strong);}
+    .vdb-reqitem.late{box-shadow:0 0 0 1.5px var(--red-strong) inset; border-left-color:var(--red-strong);}
+    .vdb-reqitem.future{border-left-color:var(--blue-strong); background:#FAFCFF;}
+    .vdb-reqtop{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:baseline;}
+    .vdb-reqname{font-weight:800;font-size:14px;}
+    .vdb-reqtime{font-size:11.5px;color:var(--muted);}
+    .vdb-reqroute{font-size:13px;margin:6px 0;font-weight:600;}
+    .vdb-reqmeta{font-size:12px;color:var(--muted);margin-bottom:9px;display:flex;flex-wrap:wrap;gap:6px;align-items:center;}
+    
+    .vdb-tag{
+      display:inline-block;
+      font-size:11px;font-weight:700;
+      background:var(--panel2);
+      border:1px solid var(--border);
+      padding:3px 8px;
+      border-radius:6px;
+      color:var(--text);
+    }
+    .vdb-tag.date-tag{background:var(--blue);color:var(--blue-text);border-color:#D7E7FA;}
+    .vdb-tag.early-tag{background:var(--red);color:var(--red-text);border-color:#FDEBEC;}
+    .vdb-tag.car-tag{background:var(--amber);color:var(--amber-text);border-color:#FFE8BA;}
+
+    .vdb-empty{color:var(--muted);font-size:13px;padding:16px;text-align:center;background:var(--panel);border:1px solid var(--border);border-radius:var(--radius);}
+
+    .vdb-hist{max-height:340px;overflow-y:auto;background:var(--panel);border:1px solid var(--border);border-radius:var(--radius);padding:4px 10px;}
+    .vdb-histrow{
+      display:grid;
+      grid-template-columns:52px 90px 1fr 90px;
+      gap:8px;
+      font-size:12px;
+      padding:8px 4px;
+      border-bottom:1px solid var(--border);
+      align-items:center;
+    }
+    .vdb-histrow.head{color:var(--muted);font-weight:800;font-size:10.5px;border-bottom:1px solid var(--border);}
+    .vdb-copybar{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;flex-wrap:wrap;gap:8px;}
+    .vdb-toast{
+      position:fixed;left:50%;bottom:24px;transform:translateX(-50%);
+      background:var(--text);color:#fff;font-weight:700;font-size:13px;
+      padding:10px 18px;border-radius:20px;box-shadow:0 4px 20px rgba(0,0,0,.18);
+      opacity:0;pointer-events:none;transition:opacity .25s;z-index:50;
+    }
+    .vdb-toast.show{opacity:1;}
+  </style>
+</head>
+<body>
 
 <div class="vdb-root" id="vdbRoot">
   <div class="vdb-head">
     <div>
-      <div class="vdb-title">Điều phối xe</div>
+      <div class="vdb-title">Điều phối xe công trường</div>
       <div class="vdb-sub">Dự án STG3 · Jetty — NSRP Nghi Sơn</div>
     </div>
     <div class="vdb-clock">
@@ -264,27 +316,29 @@
     </div>
   </div>
 
+  <div class="vdb-banner-fb" id="fbNotice">
+    ⚠️ <b>Đang chạy ở chế độ Thử nghiệm nội bộ (Chưa nối Firebase)</b>. Dữ liệu hiện tại chỉ lưu trên máy này. Nhập Firebase Config vào code để đồng bộ trực tiếp giữa các điện thoại & máy tính.
+  </div>
+
   <div class="vdb-note">
-    Bảng theo dõi xe dùng chung: mọi người xem trực tiếp trạng thái xe qua đường link này, không cần nhắn Zalo hỏi lại.
-    Lái xe và Admin cập nhật ngay khi xe xuất phát và khi về bến. Dữ liệu tự làm mới sau mỗi 8 giây.
+    Bảng theo dõi xe dùng chung: Mọi người đặt xe qua form bên dưới. Trạng thái xe được đồng bộ trực tiếp giữa các điện thoại & máy tính Admin.
   </div>
   
-  <div style="display: flex; justify-content: space-between;">
-      <button class="vdb-guide-toggle" onclick="vdbToggleGuide()">Xem hướng dẫn sử dụng nhanh ▾</button>
-      <button class="vdb-auth-btn" id="vdbAdminLogin" onclick="vdbUnlockAdmin()">🔒 Đăng nhập Điều phối</button>
+  <div class="vdb-top-bar">
+    <button class="vdb-guide-toggle" onclick="vdbToggleGuide()">Xem hướng dẫn sử dụng ▾</button>
+    <button class="vdb-auth-btn" id="vdbAuthBtn" onclick="vdbToggleAuth()">🔒 Đăng nhập Admin / Lái xe</button>
   </div>
 
   <div class="vdb-guide" id="vdbGuideBox">
-    <b>Người cần xe:</b>
+    <b>Người xin xe (Công nhân/Kỹ sư/Sếp):</b>
     <ol>
-      <li>Điền tên, điểm đón/đến, ngày/giờ cần ở mục "Gửi yêu cầu xe", rồi bấm <b>Gửi yêu cầu</b>.</li>
-      <li>Xem mục "Yêu cầu đang chờ xử lý" để biết xe đã được giao chưa.</li>
+      <li>Điền Ngày cần, Giờ cần, Điểm đi/đến vào mục <b>Gửi yêu cầu xe</b>.</li>
+      <li>Theo dõi yêu cầu ở mục "Hôm nay" hoặc "Đặt trước".</li>
     </ol>
-    <b>Lái xe / Admin (Cần đăng nhập điều phối):</b>
+    <b>Admin / Lái xe (Cần đăng nhập):</b>
     <ol>
-      <li>Khi có yêu cầu, bấm nút tên xe phù hợp để giao xe.</li>
-      <li>Bấm <b>Xác nhận xuất phát</b>, điền nhanh lộ trình và giờ dự kiến về.</li>
-      <li>Khi xe về tới nơi, bấm <b>Đã về</b> trên thẻ xe đó.</li>
+      <li>Mở quyền bằng cách nhấn <b>Đăng nhập Admin / Lái xe</b> (Mã PIN: <code>123456</code>).</li>
+      <li>Nút giao xe, Bắt đầu chạy, Đã về, Bảo trì sẽ hiện ra để bạn điều phối.</li>
     </ol>
   </div>
 
@@ -295,11 +349,11 @@
   <div class="vdb-reqform">
     <div class="vdb-grid2">
       <div class="vdb-field">
-        <label>Họ tên người yêu cầu</label>
-        <input id="rqName" placeholder="VD: Nguyễn Văn A">
+        <label>Họ tên người yêu cầu (*)</label>
+        <input id="rqName" placeholder="VD: Nguyễn Văn A - Tổ Điện">
       </div>
       <div class="vdb-field">
-        <label>Xe muốn dùng</label>
+        <label>Loại xe mong muốn</label>
         <select id="rqVehiclePref">
           <option value="any">Xe nào cũng được</option>
           <option value="banTai">Bán tải (chở đồ/vật tư + tối đa 4 người)</option>
@@ -310,52 +364,51 @@
     </div>
     <div class="vdb-grid2">
       <div class="vdb-field">
-        <label>Điểm đón</label>
-        <input id="rqFrom" placeholder="VD: Văn phòng hành chính NSRP">
+        <label>Điểm đón (*)</label>
+        <input id="rqFrom" placeholder="VD: Văn phòng Hành chính">
       </div>
       <div class="vdb-field">
-        <label>Điểm đến</label>
-        <input id="rqTo" placeholder="VD: Cổng chính nhà máy NSRP">
+        <label>Điểm đến (*)</label>
+        <input id="rqTo" placeholder="VD: Khu vực Cảng Jetty">
       </div>
     </div>
     <div class="vdb-grid2">
       <div class="vdb-field">
-        <label>Ngày cần xe</label>
+        <label>Ngày cần xe (*)</label>
         <input id="rqDate" type="date">
       </div>
       <div class="vdb-field">
-        <label>Giờ cần xe</label>
+        <label>Giờ cần xe (*)</label>
         <input id="rqTime" type="time">
       </div>
     </div>
     <div class="vdb-grid2">
-        <div class="vdb-field">
-            <label>Chở gì</label>
-            <select id="rqType">
-              <option value="Người">Chở người</option>
-              <option value="Vật tư">Chở vật tư/đồ</option>
-              <option value="Cả hai">Cả người + vật tư</option>
-            </select>
-        </div>
-        <div class="vdb-field">
-            <label>Số lượng người/hàng</label>
-            <input id="rqNote" placeholder="VD: 3 người + 2 thùng đồ">
-        </div>
+      <div class="vdb-field">
+        <label>Mục đích chở</label>
+        <select id="rqType">
+          <option value="Người">Chở người</option>
+          <option value="Vật tư">Chở vật tư / đồ đạc</option>
+          <option value="Cả hai">Cả người + Vật tư</option>
+        </select>
+      </div>
+      <div class="vdb-field">
+        <label>Số người & Chi tiết hàng hóa / Ghi chú</label>
+        <input id="rqNote" placeholder="VD: 4 người + 3 thùng thiết bị">
+      </div>
     </div>
-    
-    <button class="vdb-btn primary" style="width:100%;padding:11px;font-size:13.5px;" onclick="vdbSubmitRequest()">Gửi yêu cầu</button>
+    <button class="vdb-btn primary" style="width:100%;padding:11px;font-size:13.5px;margin-top:6px;" onclick="vdbSubmitRequest()">Gửi yêu cầu xe</button>
   </div>
 
-  <div class="vdb-section-label">Yêu cầu cần xử lý hôm nay</div>
+  <div class="vdb-section-label">Yêu cầu cần xử lý HÔM NAY</div>
   <div class="vdb-reqlist" id="vdbPendingToday"></div>
 
-  <div class="vdb-section-label">Yêu cầu đặt trước (Sắp tới)</div>
+  <div class="vdb-section-label">Yêu cầu ĐẶT TRƯỚC (Sắp tới)</div>
   <div class="vdb-reqlist" id="vdbPendingFuture"></div>
 
-  <div class="vdb-section-label">Lịch sử hôm nay (đối chiếu nhật trình cuối ngày)</div>
+  <div class="vdb-section-label">Lịch sử chuyến hôm nay</div>
   <div class="vdb-copybar">
     <span style="font-size:12px;color:var(--muted);" id="vdbHistCount">0 chuyến</span>
-    <button class="vdb-btn admin-only-block" style="display: none;" onclick="vdbCopyHistory()" id="btnCopyHist">Sao chép danh sách hôm nay</button>
+    <button class="vdb-btn admin-controls-block" onclick="vdbCopyHistory()">Sao chép nhật trình dán Excel/Zalo</button>
   </div>
   <div class="vdb-hist">
     <div class="vdb-histrow head"><div>Giờ</div><div>Xe</div><div>Nội dung</div><div>Trạng thái</div></div>
@@ -367,42 +420,91 @@
 
 <script>
 (function(){
+  // =========================================================================
+  // 1. CẤU HÌNH FIREBASE REALTIME DATABASE (ĐỒNG BỘ ĐA THIẾT BỊ)
+  // Để đồng bộ giữa máy tính và điện thoại, dán firebaseConfig của bạn vào đây.
+  // =========================================================================
+  const firebaseConfig = {
+    apiKey: "AIzaSyDtJDk-pYs40HkkDeLWbLDdd72ViJUwKtE",
+  authDomain: "dieu-xe-om.firebaseapp.com",
+  databaseURL: "https://dieu-xe-om-default-rtdb.asia-southeast1.firebasedatabase.app",
+  projectId: "dieu-xe-om",
+  storageBucket: "dieu-xe-om.firebasestorage.app",
+  messagingSenderId: "443039537763",
+  appId: "1:443039537763:web:42322eab6633f76d76f656",
+  measurementId: "G-95RYT3VDKZ",
+  };
+
+  let db = null;
+  let useFirebase = false;
+
+  if (firebaseConfig.databaseURL) {
+    try {
+      firebase.initializeApp(firebaseConfig);
+      db = firebase.database();
+      useFirebase = true;
+    } catch(e) {
+      console.error("Lỗi kết nối Firebase:", e);
+    }
+  }
+
+  if (!useFirebase) {
+    document.getElementById("fbNotice").style.display = "block";
+  }
+
+  // Cấu hình xe
   const VEHICLE_DEFS = {
     banTai:{label:"Bán tải", cap:"Chở đồ/vật tư + tối đa 4 người"},
     xe29:{label:"Xe 29 chỗ", cap:"Chở người hoặc đồ gọn (thềm xe)"},
     xe7:{label:"Xe 7 chỗ", cap:"Ưu tiên Sếp"},
   };
-  const STATUS_LABEL = {ready:"Sẵn sàng", running:"Đang chạy", maint:"Bảo trì/Nghỉ"};
-  let vehicles = null;
-  let requests = [];
-  let openForm = null;
+
+  const STATUS_LABEL = {
+    ready: "Sẵn sàng",
+    running: "Đang chạy",
+    running_boss: "👔 Đang chở Sếp",
+    maint: "Bảo trì/Nghỉ"
+  };
+
+  const ADMIN_PIN = "123456"; // Mã PIN mặc định cho Admin & Lái xe
   let isAdmin = false;
+  let vehicles = {};
+  let requests = [];
+  let openFormKey = null;
 
   function todayKey(){
     const d = new Date();
     return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
   }
-  
-  // Set default date to today
+
+  // Set sẵn ngày hôm nay cho input date
   document.getElementById("rqDate").value = todayKey();
 
   function fmtTime(ts){
+    if(!ts) return "--:--";
     const d = new Date(ts);
     return String(d.getHours()).padStart(2,"0")+":"+String(d.getMinutes()).padStart(2,"0");
   }
 
-  function formatDisplayDate(dateString) {
-    if (!dateString) return "";
-    const parts = dateString.split("-");
-    if(parts.length !== 3) return dateString;
-    return `${parts[2]}/${parts[1]}/${parts[0]}`;
+  function formatDateVi(dateStr){
+    if(!dateStr) return "";
+    const p = dateStr.split("-");
+    if(p.length !== 3) return dateStr;
+    return `${p[2]}/${p[1]}/${p[0]}`;
+  }
+
+  function getDayOfWeekVi(dateStr){
+    if(!dateStr) return "";
+    const d = new Date(dateStr + "T00:00:00");
+    const days = ["Chủ Nhật", "Thứ 2", "Thứ 3", "Thứ 4", "Thứ 5", "Thứ 6", "Thứ 7"];
+    return days[d.getDay()];
   }
 
   function toast(msg){
     const t = document.getElementById("vdbToast");
     t.textContent = msg;
     t.classList.add("show");
-    setTimeout(()=>t.classList.remove("show"), 1800);
+    setTimeout(()=>t.classList.remove("show"), 2000);
   }
 
   function defaultVehicles(){
@@ -413,33 +515,72 @@
     return out;
   }
 
-  async function loadAll(silent){
-    try{
-      const v = localStorage.getItem("vdb_vehicles");
-      vehicles = v ? JSON.parse(v) : defaultVehicles();
-    }catch(e){
-      vehicles = defaultVehicles();
+  // --- LƯU TRỮ VÀ ĐỒNG BỘ DỮ LIỆU ---
+  function initDataSync(){
+    if (useFirebase) {
+      // Lắng nghe dữ liệu realtime từ Firebase
+      db.ref("vdb_vehicles").on("value", snapshot => {
+        const val = snapshot.val();
+        vehicles = val ? val : defaultVehicles();
+        render();
+      });
+      db.ref("vdb_requests").on("value", snapshot => {
+        const val = snapshot.val();
+        requests = val ? Object.values(val) : [];
+        render();
+      });
+    } else {
+      // Dùng localStorage làm fallback
+      try {
+        const v = localStorage.getItem("vdb_vehicles");
+        vehicles = v ? JSON.parse(v) : defaultVehicles();
+        const r = localStorage.getItem("vdb_requests");
+        requests = r ? JSON.parse(r) : [];
+      } catch(e) {
+        vehicles = defaultVehicles();
+        requests = [];
+      }
+      render();
     }
-    try{
-      const r = localStorage.getItem("vdb_requests");
-      requests = r ? JSON.parse(r) : [];
-    }catch(e){
-      requests = [];
-    }
-    const cutoff = Date.now() - 60*24*3600*1000;
-    requests = requests.filter(x=>x.createdAt >= cutoff);
-    render();
   }
 
-  async function saveVehicles(){
-    try{ localStorage.setItem("vdb_vehicles", JSON.stringify(vehicles)); }
-    catch(e){ toast("Lỗi lưu dữ liệu, thử lại"); }
-  }
-  async function saveRequests(){
-    try{ localStorage.setItem("vdb_requests", JSON.stringify(requests)); }
-    catch(e){ toast("Lỗi lưu dữ liệu, thử lại"); }
+  async function saveData(){
+    if (useFirebase) {
+      await db.ref("vdb_vehicles").set(vehicles);
+      // Chuyển array requests thành object để đẩy lên Firebase
+      const reqObj = {};
+      requests.forEach(r => { reqObj[r.id] = r; });
+      await db.ref("vdb_requests").set(reqObj);
+    } else {
+      localStorage.setItem("vdb_vehicles", JSON.stringify(vehicles));
+      localStorage.setItem("vdb_requests", JSON.stringify(requests));
+      render();
+    }
   }
 
+  // --- HÀM PHÂN QUỀN ---
+  window.vdbToggleAuth = function(){
+    if(isAdmin){
+      isAdmin = false;
+      document.getElementById("vdbRoot").classList.remove("admin-active");
+      document.getElementById("vdbAuthBtn").textContent = "🔒 Đăng nhập Admin / Lái xe";
+      toast("Đã thoát chế độ Admin");
+      render();
+    } else {
+      const pin = prompt("Nhập mã PIN Admin / Lái xe (Mặc định: 123456):");
+      if(pin === ADMIN_PIN){
+        isAdmin = true;
+        document.getElementById("vdbRoot").classList.add("admin-active");
+        document.getElementById("vdbAuthBtn").textContent = "🔓 Admin / Lái xe (Đã đăng nhập)";
+        toast("Đã mở quyền điều phối!");
+        render();
+      } else if (pin !== null){
+        alert("Mã PIN không đúng!");
+      }
+    }
+  };
+
+  // --- HIỂN THỊ GIAO DIỆN ---
   function render(){
     renderClock();
     renderCars();
@@ -464,16 +605,18 @@
       const v = vehicles[key] || {status:"ready"};
       const card = document.createElement("div");
       card.className = "vdb-card" + (key==="xe7" ? " priority":"");
+      
       let etaHtml = "";
-      if(v.status==="running"){
+      if(v.status==="running" || v.status==="running_boss"){
         const overdue = v.eta && isOverdue(v.eta);
         etaHtml = `
           <div class="vdb-info"><b>Lộ trình:</b> ${escapeHtml(v.route||"(chưa ghi)")}</div>
-          <div class="vdb-info"><b>Đang chở:</b> ${escapeHtml(v.cargo||"-")}</div>
+          <div class="vdb-info"><b>Nội dung:</b> ${escapeHtml(v.cargo||"-")}</div>
           <div class="vdb-info"><b>Lái xe:</b> ${escapeHtml(v.driver||"-")}</div>
           <div class="vdb-info ${overdue?"vdb-eta-warn":""}"><b>Dự kiến về:</b> ${v.eta||"-"} ${overdue?"⏰ TRỄ":""}</div>
         `;
       }
+
       card.innerHTML = `
         <div class="vdb-card-top">
           <div>
@@ -483,17 +626,20 @@
           <div class="vdb-pill ${v.status}">${STATUS_LABEL[v.status]||"Sẵn sàng"}</div>
         </div>
         ${etaHtml}
-        <div class="vdb-btnrow admin-only">
-          ${v.status!=="running" ? `<button class="vdb-btn primary" onclick="vdbToggleForm('${key}')">Bắt đầu chạy</button>`:""}
-          ${v.status==="running" ? `<button class="vdb-btn ok" onclick="vdbMarkReturned('${key}')">Đã về</button>`:""}
-          ${v.status!=="maint" ? `<button class="vdb-btn" onclick="vdbSetMaint('${key}')">Bảo trì/Nghỉ</button>` : `<button class="vdb-btn" onclick="vdbSetReady('${key}')">Sẵn sàng lại</button>`}
+        
+        <div class="vdb-btnrow admin-controls">
+          ${v.status!=="running" && v.status!=="running_boss" ? `<button class="vdb-btn primary" onclick="vdbToggleForm('${key}')">Bắt đầu chạy</button>`:""}
+          ${v.status==="running" || v.status==="running_boss" ? `<button class="vdb-btn ok" onclick="vdbMarkReturned('${key}')">Đã về bến</button>`:""}
+          ${key === "xe7" && v.status!=="running_boss" ? `<button class="vdb-btn purple" onclick="vdbSetBossRunning('${key}')">Đang chở Sếp</button>`:""}
+          ${v.status!=="maint" ? `<button class="vdb-btn" onclick="vdbSetMaint('${key}')">Bảo trì/Nghỉ</button>` : `<button class="vdb-btn ok" onclick="vdbSetReady('${key}')">Sẵn sàng lại</button>`}
         </div>
-        <div class="vdb-inline-form ${openForm===key?'show':''}" id="form-${key}">
-          <div class="vdb-field"><label>Lộ trình</label><input id="in-route-${key}" placeholder="VD: VP hành chính - Cổng NM"></div>
-          <div class="vdb-field"><label>Đang chở (người/hàng)</label><input id="in-cargo-${key}" placeholder="VD: 3 người + vật tư"></div>
-          <div class="vdb-field"><label>Lái xe</label><input id="in-driver-${key}" placeholder="Tên lái xe"></div>
-          <div class="vdb-field"><label>Dự kiến giờ về</label><input id="in-eta-${key}" type="time"></div>
-          <button class="vdb-btn ok" style="width:100%;" onclick="vdbConfirmRun('${key}')">Xác nhận xuất phát</button>
+
+        <div class="vdb-inline-form ${openFormKey===key?'show':''}" id="form-${key}">
+          <div class="vdb-field"><label>Lộ trình chuyến đi</label><input id="in-route-${key}" placeholder="VD: Hành chính -> Cảng Jetty"></div>
+          <div class="vdb-field"><label>Người đi / Vật tư</label><input id="in-cargo-${key}" placeholder="VD: Sếp Manh + 2 Kỹ sư"></div>
+          <div class="vdb-field"><label>Tên Lái xe</label><input id="in-driver-${key}" placeholder="VD: Lái xe Tuấn"></div>
+          <div class="vdb-field"><label>Dự kiến giờ xe về lại bến</label><input id="in-eta-${key}" type="time"></div>
+          <button class="vdb-btn ok" style="width:100%;" onclick="vdbConfirmRun('${key}')">Xác nhận Xe xuất phát</button>
         </div>
       `;
       box.appendChild(card);
@@ -501,10 +647,11 @@
   }
 
   function isOverdue(etaHHMM){
+    if(!etaHHMM) return false;
     const now = new Date();
     const [h,m] = etaHHMM.split(":").map(Number);
     const eta = new Date(); eta.setHours(h,m,0,0);
-    return now - eta > 10*60*1000;
+    return now - eta > 10*60*1000; // Trễ quá 10 phút
   }
 
   function renderPending(){
@@ -512,60 +659,64 @@
     const boxFuture = document.getElementById("vdbPendingFuture");
     
     const today = todayKey();
-    const currentHour = new Date().getHours();
     
-    const pendingRequests = requests.filter(r=>r.status==="pending").sort((a,b)=>{
-        // Sắp xếp ưu tiên: Ngày gần nhất -> Giờ tạo sớm nhất
-        if (a.reqDate !== b.reqDate) return a.reqDate.localeCompare(b.reqDate);
-        return a.createdAt - b.createdAt;
+    // Sắp xếp yêu cầu: Theo ngày -> Giờ cần xe -> Thời gian tạo
+    const pendingList = requests.filter(r=>r.status==="pending").sort((a,b)=>{
+      if (a.reqDate !== b.reqDate) return a.reqDate.localeCompare(b.reqDate);
+      if (a.time !== b.time) return (a.time || "").localeCompare(b.time || "");
+      return a.createdAt - b.createdAt;
     });
 
-    const pendingTodayList = pendingRequests.filter(r => !r.reqDate || r.reqDate <= today);
-    const pendingFutureList = pendingRequests.filter(r => r.reqDate && r.reqDate > today);
+    const pendingTodayList = pendingList.filter(r => !r.reqDate || r.reqDate <= today);
+    const pendingFutureList = pendingList.filter(r => r.reqDate && r.reqDate > today);
 
-    // Render Today
-    if(pendingTodayList.length===0){
-      boxToday.innerHTML = `<div class="vdb-empty">Không có yêu cầu nào cho hôm nay.</div>`;
+    // 1. Dánh sách HÔM NAY
+    if(pendingTodayList.length === 0){
+      boxToday.innerHTML = `<div class="vdb-empty">Không có yêu cầu nào cần xử lý hôm nay.</div>`;
     } else {
       boxToday.innerHTML = "";
       pendingTodayList.forEach(r=>{
-        // Logic chờ lâu chỉ áp dụng nếu yêu cầu là của đúng ngày hôm nay hoặc trong quá khứ
         const waitMin = Math.floor((Date.now()-r.createdAt)/60000);
+        const late = waitMin >= 15; 
         
-        // Cờ nhắc nhẹ: Đã đến ngày hệ thống và đang là buổi sáng (trước 12h) nhưng chưa giao xe
-        const isMorningRush = (r.reqDate === today && currentHour < 12);
-        const late = waitMin >= 15 || isMorningRush; 
-        
+        const isEarlyMorning = r.time && r.time < "07:00";
+        const isLateNight = r.time && r.time > "18:00";
+
         const el = document.createElement("div");
         el.className = "vdb-reqitem" + (r.vehiclePref==="xe7"?" pref-xe7":"") + (late?" late":"");
         el.innerHTML = `
           <div class="vdb-reqtop">
             <div class="vdb-reqname">${escapeHtml(r.name)}</div>
-            <div class="vdb-reqtime">Gửi lúc ${fmtTime(r.createdAt)} ${isMorningRush?`· 🚨 CẦN XẾP XE NGAY`: (late?`· ⏰ chờ ${waitMin} phút`:"")}</div>
+            <div class="vdb-reqtime">Gửi lúc ${fmtTime(r.createdAt)} ${late?`· ⏰ chờ ${waitMin} phút`:""}</div>
           </div>
-          <div class="vdb-reqroute">${escapeHtml(r.from)} → ${escapeHtml(r.to)} ${r.time?`(cần lúc ${r.time} ngày ${formatDisplayDate(r.reqDate)})`:""}</div>
+          <div class="vdb-reqroute">📍 ${escapeHtml(r.from)} ➔ ${escapeHtml(r.to)}</div>
           <div class="vdb-reqmeta">
+            <span class="vdb-tag date-tag">⏰ Cần xe lúc ${r.time||"Hôm nay"}</span>
+            ${(isEarlyMorning || isLateNight) ? `<span class="vdb-tag early-tag">🌙 Tăng ca / Cần đi sớm</span>` : ''}
+            <span class="vdb-tag car-tag">${vehiclePrefLabel(r.vehiclePref)}</span>
             <span class="vdb-tag">${r.type}</span>
-            <span class="vdb-tag">${vehiclePrefLabel(r.vehiclePref)}</span>
-            ${r.note?`— ${escapeHtml(r.note)}`:""}
+            ${r.note?`<span>— ${escapeHtml(r.note)}</span>`:""}
           </div>
-          <div class="vdb-btnrow admin-only">
+          <div class="vdb-btnrow admin-controls">
             <button class="vdb-btn primary" onclick="vdbAssign('${r.id}','banTai')">Giao Bán tải</button>
             <button class="vdb-btn primary" onclick="vdbAssign('${r.id}','xe29')">Giao 29 chỗ</button>
             <button class="vdb-btn primary" onclick="vdbAssign('${r.id}','xe7')">Giao 7 chỗ</button>
-            <button class="vdb-btn warn" onclick="vdbCancelRequest('${r.id}')">Huỷ</button>
+            <button class="vdb-btn warn" onclick="vdbCancelRequest('${r.id}')">Hủy yêu cầu</button>
           </div>
         `;
         boxToday.appendChild(el);
       });
     }
 
-    // Render Future
-    if(pendingFutureList.length===0){
-      boxFuture.innerHTML = `<div class="vdb-empty">Không có yêu cầu đặt trước.</div>`;
+    // 2. Danh sách ĐẶT TRƯỚC (SẮP TỚI)
+    if(pendingFutureList.length === 0){
+      boxFuture.innerHTML = `<div class="vdb-empty">Không có yêu cầu đặt trước nào.</div>`;
     } else {
       boxFuture.innerHTML = "";
       pendingFutureList.forEach(r=>{
+        const isEarlyMorning = r.time && r.time < "07:00";
+        const isLateNight = r.time && r.time > "18:00";
+
         const el = document.createElement("div");
         el.className = "vdb-reqitem future" + (r.vehiclePref==="xe7"?" pref-xe7":"");
         el.innerHTML = `
@@ -573,14 +724,19 @@
             <div class="vdb-reqname">${escapeHtml(r.name)}</div>
             <div class="vdb-reqtime">Gửi lúc ${fmtTime(r.createdAt)}</div>
           </div>
-          <div class="vdb-reqroute">${escapeHtml(r.from)} → ${escapeHtml(r.to)} ${r.time?`(cần lúc ${r.time} ngày ${formatDisplayDate(r.reqDate)})`:""}</div>
+          <div class="vdb-reqroute">📍 ${escapeHtml(r.from)} ➔ ${escapeHtml(r.to)}</div>
           <div class="vdb-reqmeta">
+            <span class="vdb-tag date-tag">📅 ${getDayOfWeekVi(r.reqDate)} (${formatDateVi(r.reqDate)}) — ⏰ ${r.time||"Cả ngày"}</span>
+            ${(isEarlyMorning || isLateNight) ? `<span class="vdb-tag early-tag">🌙 Tăng ca / Cần đi sớm</span>` : ''}
+            <span class="vdb-tag car-tag">${vehiclePrefLabel(r.vehiclePref)}</span>
             <span class="vdb-tag">${r.type}</span>
-            <span class="vdb-tag">${vehiclePrefLabel(r.vehiclePref)}</span>
-            ${r.note?`— ${escapeHtml(r.note)}`:""}
+            ${r.note?`<span>— ${escapeHtml(r.note)}</span>`:""}
           </div>
-          <div class="vdb-btnrow admin-only">
-            <button class="vdb-btn warn" onclick="vdbCancelRequest('${r.id}')">Huỷ</button>
+          <div class="vdb-btnrow admin-controls">
+            <button class="vdb-btn primary" onclick="vdbAssign('${r.id}','banTai')">Giao Bán tải</button>
+            <button class="vdb-btn primary" onclick="vdbAssign('${r.id}','xe29')">Giao 29 chỗ</button>
+            <button class="vdb-btn primary" onclick="vdbAssign('${r.id}','xe7')">Giao 7 chỗ</button>
+            <button class="vdb-btn warn" onclick="vdbCancelRequest('${r.id}')">Hủy yêu cầu</button>
           </div>
         `;
         boxFuture.appendChild(el);
@@ -595,12 +751,11 @@
 
   function renderHistory(){
     const tk = todayKey();
-    const todays = requests.filter(r=>r.reqDate===tk && r.status!=="pending")
-      .sort((a,b)=>b.createdAt-a.createdAt);
+    const todays = requests.filter(r=>r.reqDate===tk && r.status!=="pending").sort((a,b)=>b.createdAt-a.createdAt);
     document.getElementById("vdbHistCount").textContent = todays.length+" chuyến";
     const body = document.getElementById("vdbHistBody");
     if(todays.length===0){
-      body.innerHTML = `<div class="vdb-empty">Chưa có chuyến nào hôm nay.</div>`;
+      body.innerHTML = `<div class="vdb-empty">Chưa có chuyến nào hoàn thành hôm nay.</div>`;
       return;
     }
     body.innerHTML = "";
@@ -610,7 +765,7 @@
       row.innerHTML = `
         <div>${fmtTime(r.createdAt)}</div>
         <div>${vehiclePrefLabel(r.assignedVehicle||r.vehiclePref)}</div>
-        <div>${escapeHtml(r.name)}: ${escapeHtml(r.from)} → ${escapeHtml(r.to)}</div>
+        <div>${escapeHtml(r.name)}: ${escapeHtml(r.from)} ➔ ${escapeHtml(r.to)}</div>
         <div>${r.status==="done"?"Đã về":"Đang chạy"}</div>
       `;
       body.appendChild(row);
@@ -626,31 +781,17 @@
     document.getElementById("vdbGuideBox").classList.toggle("show");
   };
 
-  // ADMIN LOGIN LOGIC
-  window.vdbUnlockAdmin = function() {
-      if (isAdmin) return;
-      const pwd = prompt("Nhập mã Admin để quản lý xe (Mặc định: 123456):");
-      if (pwd === "123456") {
-          isAdmin = true;
-          document.body.classList.add("admin-mode");
-          document.getElementById("vdbAdminLogin").textContent = "✅ Đã đăng nhập Điều phối";
-          document.getElementById("btnCopyHist").style.display = "block";
-          toast("Chế độ điều phối đã được mở!");
-      } else if (pwd !== null) {
-          alert("Mã không đúng!");
-      }
-  };
-
+  // --- HÀM THAO TÁC NGUYÊN VẸN ---
   window.vdbSubmitRequest = async function(){
     const name = document.getElementById("rqName").value.trim();
     const from = document.getElementById("rqFrom").value.trim();
     const to = document.getElementById("rqTo").value.trim();
     const reqDate = document.getElementById("rqDate").value || todayKey();
 
-    if(!name || !from || !to){ toast("Nhập đủ Họ tên, Điểm đón, Điểm đến"); return; }
+    if(!name || !from || !to){ toast("Vui lòng điền đủ Họ tên, Điểm đón và Điểm đến!"); return; }
     
     const req = {
-      id: "r"+Date.now()+Math.random().toString(36).slice(2,7),
+      id: "r"+Date.now()+Math.random().toString(36).slice(2,6),
       name, from, to,
       reqDate: reqDate,
       time: document.getElementById("rqTime").value,
@@ -660,22 +801,22 @@
       status:"pending",
       createdAt: Date.now()
     };
-    requests.push(req);
-    await saveRequests();
     
-    // Clear form
+    requests.push(req);
+    await saveData();
+    
+    // Reset Form
     ["rqName","rqFrom","rqTo","rqTime","rqNote"].forEach(id=>document.getElementById(id).value="");
     document.getElementById("rqDate").value = todayKey();
     
-    toast("Đã gửi yêu cầu xe");
-    render();
+    toast("Đã gửi yêu cầu xe thành công!");
   };
 
   window.vdbCancelRequest = async function(id){
-    if(!confirm("Bạn có chắc chắn muốn hủy yêu cầu này?")) return;
+    if(!confirm("Bạn có chắc chắn muốn hủy yêu cầu xe này?")) return;
     requests = requests.filter(r=>r.id!==id);
-    await saveRequests();
-    render();
+    await saveData();
+    toast("Đã hủy yêu cầu");
   };
 
   window.vdbAssign = async function(id, vehicleKey){
@@ -683,20 +824,20 @@
     if(!req) return;
     req.status = "assigned";
     req.assignedVehicle = vehicleKey;
-    await saveRequests();
-    openForm = vehicleKey;
-    render();
+    openFormKey = vehicleKey;
+    await saveData();
+    
     setTimeout(()=>{
       const routeEl = document.getElementById("in-route-"+vehicleKey);
       const cargoEl = document.getElementById("in-cargo-"+vehicleKey);
-      if(routeEl) routeEl.value = req.from+" - "+req.to;
-      if(cargoEl) cargoEl.value = req.name+(req.note?(" · "+req.note):"");
-    }, 30);
-    toast("Đã giao xe, xác nhận xuất phát bên dưới");
+      if(routeEl) routeEl.value = req.from+" -> "+req.to;
+      if(cargoEl) cargoEl.value = req.name + (req.note ? (" · "+req.note) : "");
+    }, 50);
+    toast("Đã chọn xe! Điền thông tin xuất phát phía dưới");
   };
 
   window.vdbToggleForm = function(key){
-    openForm = (openForm===key) ? null : key;
+    openFormKey = (openFormKey===key) ? null : key;
     render();
   };
 
@@ -705,11 +846,25 @@
     const cargo = document.getElementById("in-cargo-"+key).value.trim();
     const driver = document.getElementById("in-driver-"+key).value.trim();
     const eta = document.getElementById("in-eta-"+key).value;
+    
     vehicles[key] = {status:"running", route, cargo, driver, eta, startedAt:Date.now(), updatedAt:Date.now()};
-    await saveVehicles();
-    openForm = null;
-    toast("Xe đã xuất phát");
-    render();
+    openFormKey = null;
+    await saveData();
+    toast("Xe đã xuất phát!");
+  };
+
+  window.vdbSetBossRunning = async function(key){
+    vehicles[key] = {
+      status:"running_boss",
+      route:"Phục vụ Ban Giám Đốc / Sếp",
+      cargo:"Chở Sếp",
+      driver:"Lái xe ưu tiên",
+      eta:"",
+      startedAt:Date.now(),
+      updatedAt:Date.now()
+    };
+    await saveData();
+    toast("Đã chuyển xe 7 chỗ sang trạng thái: Đang chở Sếp");
   };
 
   window.vdbMarkReturned = async function(key){
@@ -718,36 +873,37 @@
     const candidate = requests.filter(r=>r.assignedVehicle===key && r.status==="assigned" && r.reqDate===tk)
       .sort((a,b)=>b.createdAt-a.createdAt)[0];
     if(candidate){ candidate.status = "done"; candidate.returnedAt = Date.now(); }
-    await saveVehicles();
-    await saveRequests();
-    toast("Đã ghi nhận xe về");
-    render();
+    await saveData();
+    toast("Đã ghi nhận xe về bến!");
   };
 
   window.vdbSetMaint = async function(key){
     vehicles[key] = {status:"maint", route:"", eta:"", cargo:"", driver:"", updatedAt:Date.now()};
-    await saveVehicles();
-    render();
+    await saveData();
+    toast("Đã chuyển xe sang trạng thái Bảo trì/Nghỉ");
   };
+
   window.vdbSetReady = async function(key){
     vehicles[key] = {status:"ready", route:"", eta:"", cargo:"", driver:"", updatedAt:Date.now()};
-    await saveVehicles();
-    render();
+    await saveData();
+    toast("Xe đã sẵn sàng hoạt động lại!");
   };
 
   window.vdbCopyHistory = function(){
     const tk = todayKey();
     const todays = requests.filter(r=>r.reqDate===tk && r.status!=="pending").sort((a,b)=>a.createdAt-b.createdAt);
-    if(todays.length===0){ toast("Chưa có chuyến nào để sao chép"); return; }
+    if(todays.length===0){ toast("Chưa có chuyến nào hôm nay để sao chép"); return; }
     let text = "NHẬT KÝ ĐIỀU XE NGÀY "+new Date().toLocaleDateString("vi-VN")+"\n";
     todays.forEach(r=>{
       text += `${fmtTime(r.createdAt)} | ${vehiclePrefLabel(r.assignedVehicle||r.vehiclePref)} | ${r.name} | ${r.from} -> ${r.to} | ${r.type} | ${r.note||""} | ${r.status==="done"?"Đã về":"Đang chạy"}\n`;
     });
-    navigator.clipboard.writeText(text).then(()=>toast("Đã sao chép — dán vào Zalo/Excel để đối chiếu")).catch(()=>toast("Không sao chép được, thử lại"));
+    navigator.clipboard.writeText(text).then(()=>toast("Đã sao chép nhật trình vào bộ nhớ tạm!")).catch(()=>toast("Lỗi sao chép, thử lại"));
   };
 
-  loadAll();
-  setInterval(()=>loadAll(true), 8000);
-  setInterval(renderClock, 15000);
+  // Khởi chạy
+  initDataSync();
+  setInterval(renderClock, 10000);
 })();
 </script>
+</body>
+</html>
