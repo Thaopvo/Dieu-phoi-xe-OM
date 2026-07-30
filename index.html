@@ -201,8 +201,9 @@
     box-shadow:var(--shadow);
     padding:12px 14px;
   }
-  .vdb-reqitem.pref-xe7{border-left-color:var(--red-strong);}
-  .vdb-reqitem.late{box-shadow:0 0 0 1px var(--red-strong) inset;}
+  .vdb-reqitem.pref-xe7{border-left-color:var(--amber-strong);}
+  .vdb-reqitem.late{box-shadow:0 0 0 1.5px var(--red-strong) inset; border-left-color:var(--red-strong);}
+  .vdb-reqitem.future{opacity: 0.85; border-left-color:var(--blue-strong);}
   .vdb-reqtop{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:baseline;}
   .vdb-reqname{font-weight:800;font-size:14px;}
   .vdb-reqtime{font-size:11.5px;color:var(--muted);}
@@ -232,6 +233,16 @@
   }
   .vdb-histrow.head{color:var(--muted);font-weight:800;font-size:10.5px;border-bottom:1px solid var(--border);}
   .vdb-copybar{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;flex-wrap:wrap;gap:8px;}
+  
+  /* Admin Role CSS */
+  .admin-only { display: none; }
+  .admin-mode .admin-only { display: flex; }
+  .admin-mode .admin-only-block { display: block; }
+  .vdb-auth-btn {
+    background: none; border: none; font-size: 12.5px; font-weight: 700; color: var(--muted); cursor: pointer; text-decoration: underline; margin-bottom: 16px;
+  }
+  .admin-mode .vdb-auth-btn { color: var(--green-strong); text-decoration: none; pointer-events: none;}
+
   .vdb-toast{
     position:fixed;left:50%;bottom:24px;transform:translateX(-50%);
     background:var(--text);color:#fff;font-weight:700;font-size:13px;
@@ -257,18 +268,23 @@
     Bảng theo dõi xe dùng chung: mọi người xem trực tiếp trạng thái xe qua đường link này, không cần nhắn Zalo hỏi lại.
     Lái xe và Admin cập nhật ngay khi xe xuất phát và khi về bến. Dữ liệu tự làm mới sau mỗi 8 giây.
   </div>
-  <button class="vdb-guide-toggle" onclick="vdbToggleGuide()">Xem hướng dẫn sử dụng nhanh ▾</button>
+  
+  <div style="display: flex; justify-content: space-between;">
+      <button class="vdb-guide-toggle" onclick="vdbToggleGuide()">Xem hướng dẫn sử dụng nhanh ▾</button>
+      <button class="vdb-auth-btn" id="vdbAdminLogin" onclick="vdbUnlockAdmin()">🔒 Đăng nhập Điều phối</button>
+  </div>
+
   <div class="vdb-guide" id="vdbGuideBox">
     <b>Người cần xe:</b>
     <ol>
-      <li>Điền tên, điểm đón/đến, giờ cần ở mục "Gửi yêu cầu xe" bên dưới, rồi bấm <b>Gửi yêu cầu</b>.</li>
+      <li>Điền tên, điểm đón/đến, ngày/giờ cần ở mục "Gửi yêu cầu xe", rồi bấm <b>Gửi yêu cầu</b>.</li>
       <li>Xem mục "Yêu cầu đang chờ xử lý" để biết xe đã được giao chưa.</li>
     </ol>
-    <b>Lái xe / Admin:</b>
+    <b>Lái xe / Admin (Cần đăng nhập điều phối):</b>
     <ol>
-      <li>Khi có yêu cầu, bấm nút tên xe phù hợp để giao xe (VD: "Giao Bán tải").</li>
+      <li>Khi có yêu cầu, bấm nút tên xe phù hợp để giao xe.</li>
       <li>Bấm <b>Xác nhận xuất phát</b>, điền nhanh lộ trình và giờ dự kiến về.</li>
-      <li>Khi xe về tới nơi, mở lại trang và bấm <b>Đã về</b> trên thẻ xe đó.</li>
+      <li>Khi xe về tới nơi, bấm <b>Đã về</b> trên thẻ xe đó.</li>
     </ol>
   </div>
 
@@ -304,32 +320,42 @@
     </div>
     <div class="vdb-grid2">
       <div class="vdb-field">
+        <label>Ngày cần xe</label>
+        <input id="rqDate" type="date">
+      </div>
+      <div class="vdb-field">
         <label>Giờ cần xe</label>
         <input id="rqTime" type="time">
       </div>
-      <div class="vdb-field">
-        <label>Chở gì</label>
-        <select id="rqType">
-          <option value="Người">Chở người</option>
-          <option value="Vật tư">Chở vật tư/đồ</option>
-          <option value="Cả hai">Cả người + vật tư</option>
-        </select>
-      </div>
     </div>
-    <div class="vdb-field">
-      <label>Số người / mô tả hàng &amp; ghi chú</label>
-      <textarea id="rqNote" placeholder="VD: 3 người + 2 thùng vật tư điện, khu vực Jetty"></textarea>
+    <div class="vdb-grid2">
+        <div class="vdb-field">
+            <label>Chở gì</label>
+            <select id="rqType">
+              <option value="Người">Chở người</option>
+              <option value="Vật tư">Chở vật tư/đồ</option>
+              <option value="Cả hai">Cả người + vật tư</option>
+            </select>
+        </div>
+        <div class="vdb-field">
+            <label>Số lượng người/hàng</label>
+            <input id="rqNote" placeholder="VD: 3 người + 2 thùng đồ">
+        </div>
     </div>
+    
     <button class="vdb-btn primary" style="width:100%;padding:11px;font-size:13.5px;" onclick="vdbSubmitRequest()">Gửi yêu cầu</button>
   </div>
 
-  <div class="vdb-section-label">Yêu cầu đang chờ xử lý</div>
-  <div class="vdb-reqlist" id="vdbPending"></div>
+  <div class="vdb-section-label">Yêu cầu cần xử lý hôm nay</div>
+  <div class="vdb-reqlist" id="vdbPendingToday"></div>
+
+  <div class="vdb-section-label">Yêu cầu đặt trước (Sắp tới)</div>
+  <div class="vdb-reqlist" id="vdbPendingFuture"></div>
 
   <div class="vdb-section-label">Lịch sử hôm nay (đối chiếu nhật trình cuối ngày)</div>
   <div class="vdb-copybar">
     <span style="font-size:12px;color:var(--muted);" id="vdbHistCount">0 chuyến</span>
-    <button class="vdb-btn" onclick="vdbCopyHistory()">Sao chép danh sách hôm nay</button>
+    <button class="vdb-btn admin-only-block" style="display: none;" onclick="vdbCopyHistory()" id="btnCopyHist">Sao chép danh sách hôm nay</button>
   </div>
   <div class="vdb-hist">
     <div class="vdb-histrow head"><div>Giờ</div><div>Xe</div><div>Nội dung</div><div>Trạng thái</div></div>
@@ -341,16 +367,6 @@
 
 <script>
 (function(){
-  // =====================================================================
-  // CẤU HÌNH XE — muốn THÊM/BỚT/ĐỔI TÊN xe, chỉ cần sửa trong khối này.
-  // Mỗi xe là 1 dòng dạng:  matakhoa: {label:"Tên hiển thị", cap:"Mô tả ngắn"},
-  // - "matakhoa" (vd: banTai, xe29, xe7) phải là chữ không dấu, không khoảng trắng,
-  //   và phải viết GIỐNG HỆT ở phần HTML phía trên (chỗ nút "Giao Bán tải"...).
-  // - Nếu chỉ đổi TÊN HIỂN THỊ hoặc MÔ TẢ thì sửa thoải mái, không ảnh hưởng gì.
-  // - Nếu THÊM xe mới, phải thêm cả nút "Giao xe..." tương ứng ở phần HTML
-  //   (mục Yêu cầu đang chờ xử lý) — việc này cần sửa code, nên cách dễ và
-  //   chắc ăn nhất vẫn là mang file này quay lại nhờ Claude thêm giúp.
-  // =====================================================================
   const VEHICLE_DEFS = {
     banTai:{label:"Bán tải", cap:"Chở đồ/vật tư + tối đa 4 người"},
     xe29:{label:"Xe 29 chỗ", cap:"Chở người hoặc đồ gọn (thềm xe)"},
@@ -360,15 +376,28 @@
   let vehicles = null;
   let requests = [];
   let openForm = null;
+  let isAdmin = false;
 
   function todayKey(){
     const d = new Date();
     return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
   }
+  
+  // Set default date to today
+  document.getElementById("rqDate").value = todayKey();
+
   function fmtTime(ts){
     const d = new Date(ts);
     return String(d.getHours()).padStart(2,"0")+":"+String(d.getMinutes()).padStart(2,"0");
   }
+
+  function formatDisplayDate(dateString) {
+    if (!dateString) return "";
+    const parts = dateString.split("-");
+    if(parts.length !== 3) return dateString;
+    return `${parts[2]}/${parts[1]}/${parts[0]}`;
+  }
+
   function toast(msg){
     const t = document.getElementById("vdbToast");
     t.textContent = msg;
@@ -386,30 +415,28 @@
 
   async function loadAll(silent){
     try{
-      const v = await window.storage.get("vehicles", true);
-      vehicles = v ? JSON.parse(v.value) : defaultVehicles();
+      const v = localStorage.getItem("vdb_vehicles");
+      vehicles = v ? JSON.parse(v) : defaultVehicles();
     }catch(e){
       vehicles = defaultVehicles();
-      try{ await window.storage.set("vehicles", JSON.stringify(vehicles), true); }catch(e2){}
     }
     try{
-      const r = await window.storage.get("requests", true);
-      requests = r ? JSON.parse(r.value) : [];
+      const r = localStorage.getItem("vdb_requests");
+      requests = r ? JSON.parse(r) : [];
     }catch(e){
       requests = [];
     }
-    // auto-trim: keep only last 60 days
     const cutoff = Date.now() - 60*24*3600*1000;
     requests = requests.filter(x=>x.createdAt >= cutoff);
     render();
   }
 
   async function saveVehicles(){
-    try{ await window.storage.set("vehicles", JSON.stringify(vehicles), true); }
+    try{ localStorage.setItem("vdb_vehicles", JSON.stringify(vehicles)); }
     catch(e){ toast("Lỗi lưu dữ liệu, thử lại"); }
   }
   async function saveRequests(){
-    try{ await window.storage.set("requests", JSON.stringify(requests), true); }
+    try{ localStorage.setItem("vdb_requests", JSON.stringify(requests)); }
     catch(e){ toast("Lỗi lưu dữ liệu, thử lại"); }
   }
 
@@ -456,13 +483,13 @@
           <div class="vdb-pill ${v.status}">${STATUS_LABEL[v.status]||"Sẵn sàng"}</div>
         </div>
         ${etaHtml}
-        <div class="vdb-btnrow">
+        <div class="vdb-btnrow admin-only">
           ${v.status!=="running" ? `<button class="vdb-btn primary" onclick="vdbToggleForm('${key}')">Bắt đầu chạy</button>`:""}
           ${v.status==="running" ? `<button class="vdb-btn ok" onclick="vdbMarkReturned('${key}')">Đã về</button>`:""}
           ${v.status!=="maint" ? `<button class="vdb-btn" onclick="vdbSetMaint('${key}')">Bảo trì/Nghỉ</button>` : `<button class="vdb-btn" onclick="vdbSetReady('${key}')">Sẵn sàng lại</button>`}
         </div>
         <div class="vdb-inline-form ${openForm===key?'show':''}" id="form-${key}">
-          <div class="vdb-field"><label>Lộ trình</label><input id="in-route-${key}" placeholder="VD: Văn phòng hành chính - Cổng nhà máy NSRP"></div>
+          <div class="vdb-field"><label>Lộ trình</label><input id="in-route-${key}" placeholder="VD: VP hành chính - Cổng NM"></div>
           <div class="vdb-field"><label>Đang chở (người/hàng)</label><input id="in-cargo-${key}" placeholder="VD: 3 người + vật tư"></div>
           <div class="vdb-field"><label>Lái xe</label><input id="in-driver-${key}" placeholder="Tên lái xe"></div>
           <div class="vdb-field"><label>Dự kiến giờ về</label><input id="in-eta-${key}" type="time"></div>
@@ -477,42 +504,88 @@
     const now = new Date();
     const [h,m] = etaHHMM.split(":").map(Number);
     const eta = new Date(); eta.setHours(h,m,0,0);
-    return now - eta > 10*60*1000; // >10 phút trễ
+    return now - eta > 10*60*1000;
   }
 
   function renderPending(){
-    const box = document.getElementById("vdbPending");
-    const pending = requests.filter(r=>r.status==="pending").sort((a,b)=>a.createdAt-b.createdAt);
-    if(pending.length===0){
-      box.innerHTML = `<div class="vdb-empty">Không có yêu cầu nào đang chờ.</div>`;
-      return;
-    }
-    box.innerHTML = "";
-    pending.forEach(r=>{
-      const waitMin = Math.floor((Date.now()-r.createdAt)/60000);
-      const late = waitMin >= 15;
-      const el = document.createElement("div");
-      el.className = "vdb-reqitem" + (r.vehiclePref==="xe7"?" pref-xe7":"") + (late?" late":"");
-      el.innerHTML = `
-        <div class="vdb-reqtop">
-          <div class="vdb-reqname">${escapeHtml(r.name)}</div>
-          <div class="vdb-reqtime">Gửi lúc ${fmtTime(r.createdAt)} ${late?`· ⏰ chờ ${waitMin} phút`:""}</div>
-        </div>
-        <div class="vdb-reqroute">${escapeHtml(r.from)} → ${escapeHtml(r.to)} ${r.time?`(cần lúc ${r.time})`:""}</div>
-        <div class="vdb-reqmeta">
-          <span class="vdb-tag">${r.type}</span>
-          <span class="vdb-tag">${vehiclePrefLabel(r.vehiclePref)}</span>
-          ${r.note?`— ${escapeHtml(r.note)}`:""}
-        </div>
-        <div class="vdb-btnrow">
-          <button class="vdb-btn primary" onclick="vdbAssign('${r.id}','banTai')">Giao Bán tải</button>
-          <button class="vdb-btn primary" onclick="vdbAssign('${r.id}','xe29')">Giao 29 chỗ</button>
-          <button class="vdb-btn primary" onclick="vdbAssign('${r.id}','xe7')">Giao 7 chỗ</button>
-          <button class="vdb-btn warn" onclick="vdbCancelRequest('${r.id}')">Huỷ</button>
-        </div>
-      `;
-      box.appendChild(el);
+    const boxToday = document.getElementById("vdbPendingToday");
+    const boxFuture = document.getElementById("vdbPendingFuture");
+    
+    const today = todayKey();
+    const currentHour = new Date().getHours();
+    
+    const pendingRequests = requests.filter(r=>r.status==="pending").sort((a,b)=>{
+        // Sắp xếp ưu tiên: Ngày gần nhất -> Giờ tạo sớm nhất
+        if (a.reqDate !== b.reqDate) return a.reqDate.localeCompare(b.reqDate);
+        return a.createdAt - b.createdAt;
     });
+
+    const pendingTodayList = pendingRequests.filter(r => !r.reqDate || r.reqDate <= today);
+    const pendingFutureList = pendingRequests.filter(r => r.reqDate && r.reqDate > today);
+
+    // Render Today
+    if(pendingTodayList.length===0){
+      boxToday.innerHTML = `<div class="vdb-empty">Không có yêu cầu nào cho hôm nay.</div>`;
+    } else {
+      boxToday.innerHTML = "";
+      pendingTodayList.forEach(r=>{
+        // Logic chờ lâu chỉ áp dụng nếu yêu cầu là của đúng ngày hôm nay hoặc trong quá khứ
+        const waitMin = Math.floor((Date.now()-r.createdAt)/60000);
+        
+        // Cờ nhắc nhẹ: Đã đến ngày hệ thống và đang là buổi sáng (trước 12h) nhưng chưa giao xe
+        const isMorningRush = (r.reqDate === today && currentHour < 12);
+        const late = waitMin >= 15 || isMorningRush; 
+        
+        const el = document.createElement("div");
+        el.className = "vdb-reqitem" + (r.vehiclePref==="xe7"?" pref-xe7":"") + (late?" late":"");
+        el.innerHTML = `
+          <div class="vdb-reqtop">
+            <div class="vdb-reqname">${escapeHtml(r.name)}</div>
+            <div class="vdb-reqtime">Gửi lúc ${fmtTime(r.createdAt)} ${isMorningRush?`· 🚨 CẦN XẾP XE NGAY`: (late?`· ⏰ chờ ${waitMin} phút`:"")}</div>
+          </div>
+          <div class="vdb-reqroute">${escapeHtml(r.from)} → ${escapeHtml(r.to)} ${r.time?`(cần lúc ${r.time} ngày ${formatDisplayDate(r.reqDate)})`:""}</div>
+          <div class="vdb-reqmeta">
+            <span class="vdb-tag">${r.type}</span>
+            <span class="vdb-tag">${vehiclePrefLabel(r.vehiclePref)}</span>
+            ${r.note?`— ${escapeHtml(r.note)}`:""}
+          </div>
+          <div class="vdb-btnrow admin-only">
+            <button class="vdb-btn primary" onclick="vdbAssign('${r.id}','banTai')">Giao Bán tải</button>
+            <button class="vdb-btn primary" onclick="vdbAssign('${r.id}','xe29')">Giao 29 chỗ</button>
+            <button class="vdb-btn primary" onclick="vdbAssign('${r.id}','xe7')">Giao 7 chỗ</button>
+            <button class="vdb-btn warn" onclick="vdbCancelRequest('${r.id}')">Huỷ</button>
+          </div>
+        `;
+        boxToday.appendChild(el);
+      });
+    }
+
+    // Render Future
+    if(pendingFutureList.length===0){
+      boxFuture.innerHTML = `<div class="vdb-empty">Không có yêu cầu đặt trước.</div>`;
+    } else {
+      boxFuture.innerHTML = "";
+      pendingFutureList.forEach(r=>{
+        const el = document.createElement("div");
+        el.className = "vdb-reqitem future" + (r.vehiclePref==="xe7"?" pref-xe7":"");
+        el.innerHTML = `
+          <div class="vdb-reqtop">
+            <div class="vdb-reqname">${escapeHtml(r.name)}</div>
+            <div class="vdb-reqtime">Gửi lúc ${fmtTime(r.createdAt)}</div>
+          </div>
+          <div class="vdb-reqroute">${escapeHtml(r.from)} → ${escapeHtml(r.to)} ${r.time?`(cần lúc ${r.time} ngày ${formatDisplayDate(r.reqDate)})`:""}</div>
+          <div class="vdb-reqmeta">
+            <span class="vdb-tag">${r.type}</span>
+            <span class="vdb-tag">${vehiclePrefLabel(r.vehiclePref)}</span>
+            ${r.note?`— ${escapeHtml(r.note)}`:""}
+          </div>
+          <div class="vdb-btnrow admin-only">
+            <button class="vdb-btn warn" onclick="vdbCancelRequest('${r.id}')">Huỷ</button>
+          </div>
+        `;
+        boxFuture.appendChild(el);
+      });
+    }
   }
 
   function vehiclePrefLabel(p){
@@ -522,7 +595,7 @@
 
   function renderHistory(){
     const tk = todayKey();
-    const todays = requests.filter(r=>r.dayKey===tk && r.status!=="pending")
+    const todays = requests.filter(r=>r.reqDate===tk && r.status!=="pending")
       .sort((a,b)=>b.createdAt-a.createdAt);
     document.getElementById("vdbHistCount").textContent = todays.length+" chuyến";
     const body = document.getElementById("vdbHistBody");
@@ -553,31 +626,53 @@
     document.getElementById("vdbGuideBox").classList.toggle("show");
   };
 
-  // ---- actions ----
+  // ADMIN LOGIN LOGIC
+  window.vdbUnlockAdmin = function() {
+      if (isAdmin) return;
+      const pwd = prompt("Nhập mã Admin để quản lý xe (Mặc định: 123456):");
+      if (pwd === "123456") {
+          isAdmin = true;
+          document.body.classList.add("admin-mode");
+          document.getElementById("vdbAdminLogin").textContent = "✅ Đã đăng nhập Điều phối";
+          document.getElementById("btnCopyHist").style.display = "block";
+          toast("Chế độ điều phối đã được mở!");
+      } else if (pwd !== null) {
+          alert("Mã không đúng!");
+      }
+  };
+
   window.vdbSubmitRequest = async function(){
     const name = document.getElementById("rqName").value.trim();
     const from = document.getElementById("rqFrom").value.trim();
     const to = document.getElementById("rqTo").value.trim();
+    const reqDate = document.getElementById("rqDate").value || todayKey();
+
     if(!name || !from || !to){ toast("Nhập đủ Họ tên, Điểm đón, Điểm đến"); return; }
+    
     const req = {
       id: "r"+Date.now()+Math.random().toString(36).slice(2,7),
       name, from, to,
+      reqDate: reqDate,
       time: document.getElementById("rqTime").value,
       type: document.getElementById("rqType").value,
       vehiclePref: document.getElementById("rqVehiclePref").value,
       note: document.getElementById("rqNote").value.trim(),
       status:"pending",
-      createdAt: Date.now(),
-      dayKey: todayKey(),
+      createdAt: Date.now()
     };
     requests.push(req);
     await saveRequests();
+    
+    // Clear form
     ["rqName","rqFrom","rqTo","rqTime","rqNote"].forEach(id=>document.getElementById(id).value="");
+    document.getElementById("rqDate").value = todayKey();
+    
     toast("Đã gửi yêu cầu xe");
     render();
   };
 
   window.vdbCancelRequest = async function(id){
+    if(!confirm("Bạn có chắc chắn muốn hủy yêu cầu này?")) return;
     requests = requests.filter(r=>r.id!==id);
     await saveRequests();
     render();
@@ -590,7 +685,6 @@
     req.assignedVehicle = vehicleKey;
     await saveRequests();
     openForm = vehicleKey;
-    // prefill inline form with request info
     render();
     setTimeout(()=>{
       const routeEl = document.getElementById("in-route-"+vehicleKey);
@@ -613,7 +707,6 @@
     const eta = document.getElementById("in-eta-"+key).value;
     vehicles[key] = {status:"running", route, cargo, driver, eta, startedAt:Date.now(), updatedAt:Date.now()};
     await saveVehicles();
-    // mark most recent assigned request for this vehicle as "in progress" in history (still assigned status until "đã về")
     openForm = null;
     toast("Xe đã xuất phát");
     render();
@@ -621,9 +714,8 @@
 
   window.vdbMarkReturned = async function(key){
     vehicles[key] = {status:"ready", route:"", eta:"", cargo:"", driver:"", updatedAt:Date.now()};
-    // close out the most recent assigned request tied to this vehicle today that isn't done yet
     const tk = todayKey();
-    const candidate = requests.filter(r=>r.assignedVehicle===key && r.status==="assigned" && r.dayKey===tk)
+    const candidate = requests.filter(r=>r.assignedVehicle===key && r.status==="assigned" && r.reqDate===tk)
       .sort((a,b)=>b.createdAt-a.createdAt)[0];
     if(candidate){ candidate.status = "done"; candidate.returnedAt = Date.now(); }
     await saveVehicles();
@@ -645,7 +737,7 @@
 
   window.vdbCopyHistory = function(){
     const tk = todayKey();
-    const todays = requests.filter(r=>r.dayKey===tk && r.status!=="pending").sort((a,b)=>a.createdAt-b.createdAt);
+    const todays = requests.filter(r=>r.reqDate===tk && r.status!=="pending").sort((a,b)=>a.createdAt-b.createdAt);
     if(todays.length===0){ toast("Chưa có chuyến nào để sao chép"); return; }
     let text = "NHẬT KÝ ĐIỀU XE NGÀY "+new Date().toLocaleDateString("vi-VN")+"\n";
     todays.forEach(r=>{
